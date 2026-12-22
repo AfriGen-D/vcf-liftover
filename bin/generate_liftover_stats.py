@@ -319,9 +319,9 @@ def main():
 
     print("Generating liftover statistics...")
 
-    # Parse all CrossMap logs
+    # Parse the per-sample logs from either pathway
     all_stats = []
-    log_files = [f for f in os.listdir('.') if f.endswith('.crossmap.log')]
+    log_files = sorted(f for f in os.listdir('.') if f.endswith(('.picard.log', '.crossmap.log')))
 
     for log_file in log_files:
         print(f"Processing log file: {log_file}")

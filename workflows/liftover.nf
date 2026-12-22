@@ -279,7 +279,9 @@ To bypass this check (NOT RECOMMENDED):
     log.info "Generating liftover statistics..."
     LIFTOVER_STATS(
         liftover_logs.collect(),
-        INDEX_VCF.out.vcf_with_index.map { _sample_id, vcf, _index -> vcf }.collect()
+        INDEX_VCF.out.vcf_with_index.map { _sample_id, vcf, _index -> vcf }.collect(),
+        chain_file.toString(),
+        target_fasta.toString()
     )
 
     // Step N+1: Generate HTML report (Picard pathway only)
@@ -289,7 +291,9 @@ To bypass this check (NOT RECOMMENDED):
         GENERATE_REPORT(
             COUNT_LIFTED_VARIANTS.out.log.map { _id, log_file -> log_file }.collect(),
             FILTER_REJECTED.out.summary.map { _id, txt -> txt }.collect(),
-            nf_config
+            nf_config,
+            chain_file.toString(),
+            target_fasta.toString()
         )
         html_report = GENERATE_REPORT.out.report
         pdf_report = GENERATE_REPORT.out.pdf

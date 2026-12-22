@@ -62,6 +62,11 @@ jobs:
           test -f results/reports/liftover_summary_report.html || (echo "HTML report not found" && exit 1)
           test -f results/reports/sample_summary.csv || (echo "CSV report not found" && exit 1)
 
+          # One row per test sample: the report once came out empty on the
+          # default Picard pathway.
+          rows=$(tail -n +2 results/reports/sample_summary.csv | wc -l)
+          test "$rows" -eq 3 || (echo "Expected 3 samples in sample_summary.csv, got $rows" && exit 1)
+
           # Per-chromosome split is enabled in conf/test.config, so the
           # per_chromosome/ directory must exist with at least one chr*.vcf.gz
           # plus a .tbi index. Guards against regressions in SPLIT_BY_CHR.
@@ -112,6 +117,9 @@ jobs:
           test -x bin/generate_liftover_stats.py || (echo "generate_liftover_stats.py not executable" && exit 1)
           test -x bin/process_input.py || (echo "process_input.py not executable" && exit 1)
           echo "✅ All scripts are executable!"
+
+      - name: Run unit tests
+        run: python -m pytest -q tests
 
       - name: Test script help messages
         run: |
