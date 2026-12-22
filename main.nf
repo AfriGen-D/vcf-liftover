@@ -348,6 +348,16 @@ workflow {
         exit 1
     }
 
+    // Normalize the input into the comma-separated string the rest of the
+    // pipeline already understands. WES serializes a multi-file submission
+    // as a JSON array, so params.input arrives as a java.util.ArrayList; the
+    // string-only branches in validateInputFiles()/createInputChannel() and
+    // process_input.py would otherwise mis-route it (List.contains(',') tests
+    // membership, not substring) into the single-file path, where
+    // file([...]) throws "ArrayList.getFileSystem()". A plain string passes
+    // through unchanged.
+    def input_param = (params.input instanceof List) ? params.input.join(',') : params.input
+
     // Resolve chain_file / target_fasta paths from the build pair when
     // the caller did not provide them explicitly. Bound to local vars
     // and passed through channels rather than mutating params, because
@@ -356,7 +366,7 @@ workflow {
     def resolved_target_fasta = resolveTargetFasta()
 
     // Validate input files exist before starting workflow
-    def validation_error = validateInputFiles(params.input)
+    def validation_error = validateInputFiles(input_param)
     if (validation_error) {
         log.error "\n${validation_error}\n"
         exit 1
@@ -380,7 +390,7 @@ workflow {
     =========================================
      vcf-liftover v${workflow.manifest.version}
     =========================================
-    Input           : ${params.input}
+    Input           : ${input_param}
     Chain file      : ${resolved_chain_file}
     Target FASTA    : ${resolved_target_fasta}
     Source build    : ${params.source_build}
@@ -401,15 +411,18 @@ workflow {
 
     // Run main liftover workflow
     LIFTOVER_WORKFLOW(
-        params.input,
+        input_param,
         chain_file,
         target_fasta,
         chr_mapping
     )
 
-    // Handlers registered inside the workflow body so they live under a
-    // declaration -- NF 26 strict syntax forbids top-level statements
-    // alongside declarations.
+    // Completion / error handlers must be defined INSIDE the entry workflow
+    // block under strict syntax (Nextflow 26+). A top-level
+    // `workflow.onComplete = { ... }` is rejected at compile time with
+    //   Error: Statements cannot be mixed with script declarations
+    // The assignment form is accepted by both the legacy parser (the pinned
+    // 25.04.8 runtime) and the strict parser -- see docs/migrations/25-10.md.
     workflow.onComplete = {
         log.info """
         =========================================
@@ -438,7 +451,8 @@ workflow {
 
         // Best-effort classification of the failure so the FedImpute UI can
         // surface a meaningful code + remediation instead of a bare
-        // "EXECUTOR_ERROR".
+        // "EXECUTOR_ERROR". We look at the workflow error message text and,
+        // where the pattern is unambiguous, assign a specific code.
         def msg = (workflow.errorMessage ?: '').toString()
         def code = 'PIPELINE_FAILED'
         def severity = 'pipeline_error'
@@ -482,11 +496,18 @@ workflow {
     }
 }
 
+/*
+========================================================================================
+    HELPERS
+========================================================================================
+*/
+
 // Emit a structured error descriptor under `${params.logs}/fedimpute_error.json`
 // (see docs/PIPELINE_ERROR_SCHEMA.md in the fedimpute repo). The FedImpute
 // backend reads this file via the WES outputs endpoint and renders a typed
 // error UI with a remediation button; if the file is absent the backend
-// falls back to parsing stdout.
+// falls back to parsing stdout. A top-level function (a declaration), so it
+// is callable from the onError handler above regardless of definition order.
 def emitStructuredError(Map err) {
     try {
         // Prefer params.logs (checkref-style), then params.outdir/logs, then launchDir/logs
@@ -507,4 +528,3 @@ def emitStructuredError(Map err) {
         log.warn "Failed to write fedimpute_error.json: ${e.message}"
     }
 }
-
