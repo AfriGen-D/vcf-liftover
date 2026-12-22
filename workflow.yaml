@@ -34,7 +34,7 @@ workflow:
       expected_tasks: 1
     - id: postprocessing
       label: Post-processing
-      processes: [SORT_VCF, RENAME_CHROMOSOMES, FIX_CONTIG, GENERATE_CHR_MAPPING, FILTER_REJECTED]
+      processes: [SORT_VCF, RENAME_CHROMOSOMES, FIX_CONTIG_HEADER, GENERATE_CHR_MAPPING, FILTER_REJECTED]
       expected_tasks: 5
     - id: indexing
       label: Indexing & Stats
