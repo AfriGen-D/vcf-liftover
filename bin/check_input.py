@@ -18,6 +18,7 @@ import os
 import argparse
 import subprocess
 import gzip
+import shlex
 
 # Import error formatting utility
 try:
@@ -97,7 +98,7 @@ def check_gzip_integrity(vcf_path, sample_id):
     if not vcf_path.endswith('.gz'):
         return True, None  # Not gzipped, skip check
 
-    returncode, stdout, stderr = run_command(f"gunzip -t '{vcf_path}'")
+    returncode, stdout, stderr = run_command(f"gunzip -t {shlex.quote(vcf_path)}")
 
     if returncode != 0:
         error_msg = format_critical_error(
@@ -132,7 +133,7 @@ def check_vcf_format(vcf_path, sample_id):
         return True, None  # Not a failure, just skip this check
 
     # Try to read VCF header
-    returncode, stdout, stderr = run_command(f"bcftools view -h '{vcf_path}' 2>&1 | head -1")
+    returncode, stdout, stderr = run_command(f"bcftools view -h {shlex.quote(vcf_path)} 2>&1 | head -1")
 
     if returncode != 0:
         error_msg = format_critical_error(
@@ -162,7 +163,7 @@ def check_vcf_has_data(vcf_path, sample_id):
         return True, None  # Skip if bcftools not available
 
     # Count variant lines (non-header lines)
-    returncode, stdout, stderr = run_command(f"bcftools view -H '{vcf_path}' | head -1")
+    returncode, stdout, stderr = run_command(f"bcftools view -H {shlex.quote(vcf_path)} | head -1")
 
     if returncode == 0 and stdout.strip():
         return True, None  # Has data
