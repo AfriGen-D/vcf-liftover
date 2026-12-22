@@ -20,16 +20,18 @@ jobs:
     name: Pipeline Tests
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         profile: ['test,docker']
-        nextflow_version: ['23.04.0', '24.04.0', 'latest']
+        # 25.10.4 is what production runs.
+        nextflow_version: ['23.04.0', '24.04.0', '25.10.4', 'latest']
 
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
         with:
           version: ${{ matrix.nextflow_version }}
 
@@ -90,9 +92,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.12'
 
       - name: Install dependencies
         run: |
@@ -129,7 +131,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
 
       - name: Run Nextflow syntax check
         run: |
@@ -149,7 +151,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
 
       - name: Set up Docker
         uses: docker/setup-buildx-action@v3
@@ -178,3 +180,25 @@ jobs:
             integration_results/
             .nextflow.log
           retention-days: 3
+
+  b37-liftover:
+    name: b37 input (chain and mitochondrion)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install Nextflow
+        uses: nf-core/setup-nextflow@v2
+        with:
+          version: '25.10.4'
+
+      - name: Install bcftools
+        run: sudo apt-get update && sudo apt-get install -y bcftools
+
+      - name: Mitochondrial mapping tests
+        run: python3 -m unittest tests/test_mito_liftover.py -v
+
+      - name: Full run on synthetic b37 data
+        run: tests/e2e_b37_liftover.sh

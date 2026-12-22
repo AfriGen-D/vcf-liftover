@@ -290,7 +290,11 @@ def resolveChainFile() {
         'hg19->hg18': 'hg19ToHg18.over.chain.gz',
         'hg19->hg38': 'hg19ToHg38.over.chain.gz',
         'hg38->hg19': 'hg38ToHg19.over.chain.gz',
-        'b37->hg38':  'b37ToHg38.over.chain.gz',
+        // b37 uses the hg19 chain: the pipeline renames 1 -> chr1 before the
+        // liftover and the primary chromosomes are the same sequence. The
+        // mitochondrion differs and is handled by bin/mito_mapping.sh.
+        'b37->hg38':    'hg19ToHg38.over.chain.gz',
+        'GRCh37->hg38': 'hg19ToHg38.over.chain.gz',
     ]
     def key = "${params.source_build}->${params.target_build}"
     def chain_name = CHAIN_FILES[key]
