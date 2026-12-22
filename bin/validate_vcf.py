@@ -9,6 +9,7 @@ import sys
 import os
 import gzip
 import argparse
+import shutil
 
 
 def run_command(cmd):
@@ -18,6 +19,22 @@ def run_command(cmd):
         return result.returncode, result.stdout, result.stderr
     except Exception as e:
         return 1, "", str(e)
+
+
+def read_records(vcf_file):
+    """Return (record count, records per chromosome, first problem or None)"""
+    count = 0
+    per_chrom = {}
+    with gzip.open(vcf_file, "rt") as handle:
+        for number, line in enumerate(handle, start=1):
+            if line.startswith("#"):
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 8 or not fields[1].isdigit() or not line.endswith("\n"):
+                return count, per_chrom, f"Malformed record at line {number}"
+            count += 1
+            per_chrom[fields[0]] = per_chrom.get(fields[0], 0) + 1
+    return count, per_chrom, None
 
 
 def validate_vcf(sample_id, vcf_file, index_file):
@@ -68,43 +85,35 @@ def validate_vcf(sample_id, vcf_file, index_file):
 
     report_lines.append("")
 
-    # Check with bcftools if available
-    report_lines.append("3. bcftools Validation:")
-    returncode, stdout, stderr = run_command(f"bcftools view -h {vcf_file}")
-    if returncode == 0:
-        report_lines.append("   PASS: bcftools can read VCF header")
-
-        # Count variants
-        returncode, stdout, stderr = run_command(f"bcftools view -H {vcf_file} | wc -l")
-        if returncode == 0:
-            variant_count = stdout.strip()
-            report_lines.append(f"   INFO: Variant count: {variant_count}")
-
-        # Check chromosomes
-        returncode, stdout, stderr = run_command(f"bcftools view -H {vcf_file} | cut -f1 | sort | uniq -c")
-        if returncode == 0:
-            report_lines.append("   INFO: Chromosome distribution:")
-            for line in stdout.strip().split('\n')[:10]:  # Show first 10 chromosomes
-                if line.strip():
-                    report_lines.append(f"     {line.strip()}")
-    else:
-        report_lines.append(f"   WARNING: bcftools not available: {stderr}")
-        report_lines.append("   INFO: Skipping bcftools validation (not required for basic validation)")
+    # Read every record here: the container this runs in has no bcftools
+    report_lines.append("3. Record Check:")
+    try:
+        count, per_chrom, problem = read_records(vcf_file)
+        for chrom, n in list(per_chrom.items())[:10]:
+            report_lines.append(f"     {n} {chrom}")
+        report_lines.append(f"   INFO: Variant count: {count}")
+        if problem:
+            report_lines.append(f"   FAIL: {problem}")
+            validation_passed = False
+        else:
+            report_lines.append("   PASS: All records are well formed")
+    except Exception as e:
+        report_lines.append(f"   FAIL: Cannot read all records: {e}")
+        validation_passed = False
 
     report_lines.append("")
 
-    # Test index functionality
+    # Region queries need bcftools; say so when they cannot be tested
     report_lines.append("4. Index Functionality Test:")
-    returncode, stdout, stderr = run_command(f"bcftools view {vcf_file} chr1:1-1000 2>/dev/null | head -1")
-    if returncode == 0:
-        report_lines.append("   PASS: Index allows region queries")
+    if not shutil.which("bcftools"):
+        report_lines.append("   SKIPPED: bcftools not available, index not tested")
     else:
-        # Try with different chromosome naming
-        returncode, stdout, stderr = run_command(f"bcftools view {vcf_file} 1:1-1000 2>/dev/null | head -1")
+        returncode, stdout, stderr = run_command(f"bcftools index --stats '{vcf_file}'")
         if returncode == 0:
-            report_lines.append("   PASS: Index allows region queries")
+            report_lines.append("   PASS: Index can be read")
         else:
-            report_lines.append("   WARNING: Could not test region queries")
+            report_lines.append(f"   FAIL: Cannot read index: {stderr.strip()}")
+            validation_passed = False
 
     report_lines.append("")
 
