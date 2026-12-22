@@ -12,6 +12,7 @@ import os
 import re
 import csv
 import json
+import shlex
 import subprocess
 import argparse
 from datetime import datetime
@@ -110,7 +111,7 @@ def parse_crossmap_log(log_file):
 def count_vcf_variants(vcf_file):
     """Count variants in VCF file using bcftools"""
     try:
-        cmd = f"bcftools view -H {vcf_file} | wc -l"
+        cmd = f"bcftools view -H {shlex.quote(vcf_file)} | wc -l"
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
         if result.returncode == 0:
             return int(result.stdout.strip())
