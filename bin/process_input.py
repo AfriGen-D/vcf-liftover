@@ -15,6 +15,14 @@ def is_csv_file(filename):
     """Check if file is a CSV file"""
     return filename.lower().endswith('.csv')
 
+def from_launch_dir(path, launch_dir):
+    """Make a path absolute the way the user meant it: relative to where the
+    pipeline was launched, not to the task's work directory."""
+    if launch_dir:
+        return os.path.abspath(os.path.join(launch_dir, path))
+    return os.path.abspath(path)
+
+
 def process_input(input_param, launch_dir=None):
     """Process different input types"""
 
@@ -26,16 +34,8 @@ def process_input(input_param, launch_dir=None):
     if '*' in input_param or '?' in input_param:
         # Handle wildcard patterns
         print("Detected wildcard pattern")
-        # If launch_dir is provided, temporarily change to it for wildcard expansion
-        original_dir = os.getcwd() if launch_dir else None
-        if launch_dir:
-            os.chdir(launch_dir)
-
-        vcf_files = glob.glob(input_param)
-
-        # Restore original directory
-        if original_dir:
-            os.chdir(original_dir)
+        pattern = from_launch_dir(input_param, launch_dir)
+        vcf_files = glob.glob(pattern)
 
         if not vcf_files:
             sys.exit(f"ERROR: No files found matching pattern: {input_param}")
@@ -45,13 +45,13 @@ def process_input(input_param, launch_dir=None):
                 sample_id = Path(vcf_file).stem.replace('.vcf', '').replace('.gz', '')
                 processed_samples.append({
                     'sample_id': sample_id,
-                    'vcf_path': os.path.abspath(vcf_file)
+                    'vcf_path': vcf_file
                 })
     
     elif ',' in input_param:
         # Handle comma-separated file list
         print("Detected comma-separated file list")
-        file_list = [f.strip() for f in input_param.split(',')]
+        file_list = [from_launch_dir(f.strip(), launch_dir) for f in input_param.split(',')]
         
         for vcf_file in file_list:
             if not os.path.exists(vcf_file):
@@ -90,9 +90,11 @@ def process_input(input_param, launch_dir=None):
                 if not sample_id:
                     sys.exit(f"ERROR: Empty sample_id in CSV")
 
-                # If VCF path is relative, make it absolute (assuming from project root)
-                if not os.path.isabs(vcf_path):
-                    # Try resolving from the project root (go up from CSV location)
+                # A relative path is read from the launch directory first
+                if not os.path.isabs(vcf_path) and os.path.exists(from_launch_dir(vcf_path, launch_dir)):
+                    vcf_path = from_launch_dir(vcf_path, launch_dir)
+                elif not os.path.isabs(vcf_path):
+                    # Then from the project root (go up from CSV location)
                     project_root = os.path.dirname(os.path.dirname(csv_dir))
                     vcf_path_abs = os.path.join(project_root, vcf_path)
                     if os.path.exists(vcf_path_abs):
@@ -110,6 +112,7 @@ def process_input(input_param, launch_dir=None):
     elif is_vcf_file(input_param):
         # Handle single VCF file
         print("Detected single VCF file")
+        input_param = from_launch_dir(input_param, launch_dir)
         if not os.path.exists(input_param):
             sys.exit(f"ERROR: VCF file not found: {input_param}")
         

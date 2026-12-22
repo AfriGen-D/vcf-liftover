@@ -113,6 +113,9 @@ jobs:
           test -x bin/process_input.py || (echo "process_input.py not executable" && exit 1)
           echo "✅ All scripts are executable!"
 
+      - name: Run unit tests
+        run: python -m pytest -q tests
+
       - name: Test script help messages
         run: |
           python bin/validate_vcf.py --help || true
