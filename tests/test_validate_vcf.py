@@ -50,3 +50,21 @@ def test_truncated_gzip_stream_fails(tmp_path):
 def test_region_query_is_not_reported_as_passed_without_bcftools(tmp_path):
     _, report = run(tmp_path, "chr1\t100\t.\tA\tG\t.\t.\t.\n")
     assert "Index allows region queries" not in report
+
+
+def test_file_name_is_not_run_by_a_shell(tmp_path):
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    fake = tools / "bcftools"
+    fake.write_text("#!/bin/sh\nexit 0\n")
+    fake.chmod(0o755)
+    vcf = tmp_path / "s';touch ran;'.vcf.gz"
+    with gzip.open(vcf, "wt") as handle:
+        handle.write(HEADER + "chr1\t100\t.\tA\tG\t.\t.\t.\n")
+    (tmp_path / f"{vcf.name}.tbi").write_bytes(b"x")
+    subprocess.run(
+        [sys.executable, str(SCRIPT), "--sample-id", "s", "--vcf", vcf.name,
+         "--index", f"{vcf.name}.tbi", "--output", "report.txt"],
+        cwd=tmp_path, env={"PATH": f"{tools}:/usr/bin:/bin"}, capture_output=True,
+    )
+    assert not (tmp_path / "ran").exists()

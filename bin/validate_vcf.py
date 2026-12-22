@@ -12,10 +12,10 @@ import argparse
 import shutil
 
 
-def run_command(cmd):
-    """Run a command and return output"""
+def run_command(args):
+    """Run a command, without a shell, and return its output"""
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        result = subprocess.run(args, capture_output=True, text=True)
         return result.returncode, result.stdout, result.stderr
     except Exception as e:
         return 1, "", str(e)
@@ -108,7 +108,7 @@ def validate_vcf(sample_id, vcf_file, index_file):
     if not shutil.which("bcftools"):
         report_lines.append("   SKIPPED: bcftools not available, index not tested")
     else:
-        returncode, stdout, stderr = run_command(f"bcftools index --stats '{vcf_file}'")
+        returncode, stdout, stderr = run_command(["bcftools", "index", "--stats", os.path.abspath(vcf_file)])
         if returncode == 0:
             report_lines.append("   PASS: Index can be read")
         else:
