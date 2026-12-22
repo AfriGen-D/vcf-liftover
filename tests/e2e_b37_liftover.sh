@@ -35,7 +35,10 @@ with open("synthetic_b37.vcf", "w") as vcf:
         vcf.write(f"MT\t{pos}\t.\t{ref}\t{alt}\t.\t.\t.\tGT\t1/1\n")
 PY
 
-nextflow run "$repo/main.nf" -profile docker \
+# The input handler opens --input by its path, so the container has to see this folder.
+printf 'docker.runOptions = "-u %s:%s -v %s:%s"\n' "$(id -u)" "$(id -g)" "$work" "$work" > mount.config
+
+nextflow run "$repo/main.nf" -profile docker -c mount.config \
     --input "$work/synthetic_b37.vcf" \
     --source_build b37 \
     --chain_files_dir "$repo/chains" \
