@@ -180,3 +180,25 @@ jobs:
             integration_results/
             .nextflow.log
           retention-days: 3
+
+  b37-liftover:
+    name: b37 input (chain and mitochondrion)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Install Nextflow
+        uses: nf-core/setup-nextflow@v2
+        with:
+          version: '25.10.4'
+
+      - name: Install bcftools
+        run: sudo apt-get update && sudo apt-get install -y bcftools
+
+      - name: Mitochondrial mapping tests
+        run: python3 -m unittest tests/test_mito_liftover.py -v
+
+      - name: Full run on synthetic b37 data
+        run: tests/e2e_b37_liftover.sh
