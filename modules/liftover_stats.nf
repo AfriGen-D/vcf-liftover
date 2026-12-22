@@ -13,8 +13,10 @@ process LIFTOVER_STATS {
     publishDir "${params.outdir}/reports", mode: 'copy'
 
     input:
-    path crossmap_logs
+    path liftover_logs
     path final_vcfs
+    val chain_file      // resolved path; params.chain_file is null when auto-derived
+    val target_fasta
 
     output:
     path "liftover_summary_report.html", emit: report
@@ -26,9 +28,9 @@ process LIFTOVER_STATS {
     generate_liftover_stats.py \\
         --source-build ${params.source_build} \\
         --target-build ${params.target_build} \\
-        --chain-file ${params.chain_file} \\
-        --target-fasta ${params.target_fasta} \\
-        --chr-mapping "${params.chr_mapping}" \\
+        --chain-file "${chain_file}" \\
+        --target-fasta "${target_fasta}" \\
+        --chr-mapping "${params.chr_mapping ?: 'None'}" \\
         --outdir ${params.outdir}
     """
 }

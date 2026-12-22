@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The summary report (`liftover_statistics.txt`, `sample_summary.csv`, `liftover_summary_report.html`) listed no samples on the default Picard pathway: only `*.crossmap.log` files were read.
+- Reports showed the chain file and target FASTA as `null` when they were derived from the build pair.
+- Picard logs are now published to `${outdir}/picard_logs/`.
+
 ### Added
 - **Per-chromosome split toggle (`--split_by_chr`).** The flag was already declared in `nextflow.config` but no module consumed it. New `modules/split_by_chr.nf` (`vcf_processing` label) runs after `INDEX_VCF` when enabled and publishes one `<basename>.<chr>.vcf.gz` (plus `.tbi`) per chromosome present in the input under `${outdir}/per_chromosome/`. Eliminates the manual `bcftools view -r chrN` step users had to run before submitting to imputationserver2 (which rejects multi-chromosome VCFs). Exposed in `workflow.yaml` as a checkbox input and as a new `split_by_chr` stage in the progress timeline. CI's `test` profile sets `split_by_chr = true` and validates the per-chromosome outputs.
 - `--fix_mismatched_ref` toggle (opt-in, default `false`) + new `--source_fasta` param. When enabled, runs `bcftools +fixref -m flip -d` against the source build's reference before liftover — flips REF/ALT for variants where alleles are merely on the opposite strand, drops the rest. New module `modules/fix_mismatched_ref.nf` under `vcf_processing` label. Wired into the Picard pathway in `workflows/liftover.nf` between the build-compat check and `GENERATE_CHR_MAPPING`.

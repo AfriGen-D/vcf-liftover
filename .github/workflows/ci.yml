@@ -20,16 +20,18 @@ jobs:
     name: Pipeline Tests
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         profile: ['test,docker']
-        nextflow_version: ['23.04.0', '24.04.0', 'latest']
+        # 25.10.4 is what production runs.
+        nextflow_version: ['23.04.0', '24.04.0', '25.10.4', 'latest']
 
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
         with:
           version: ${{ matrix.nextflow_version }}
 
@@ -62,6 +64,11 @@ jobs:
           test -f results/reports/liftover_summary_report.html || (echo "HTML report not found" && exit 1)
           test -f results/reports/sample_summary.csv || (echo "CSV report not found" && exit 1)
 
+          # One row per test sample: the report once came out empty on the
+          # default Picard pathway.
+          rows=$(tail -n +2 results/reports/sample_summary.csv | wc -l)
+          test "$rows" -eq 3 || (echo "Expected 3 samples in sample_summary.csv, got $rows" && exit 1)
+
           # Per-chromosome split is enabled in conf/test.config, so the
           # per_chromosome/ directory must exist with at least one chr*.vcf.gz
           # plus a .tbi index. Guards against regressions in SPLIT_BY_CHR.
@@ -90,9 +97,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.12'
 
       - name: Install dependencies
         run: |
@@ -113,6 +120,9 @@ jobs:
           test -x bin/process_input.py || (echo "process_input.py not executable" && exit 1)
           echo "✅ All scripts are executable!"
 
+      - name: Run unit tests
+        run: python -m pytest -q tests
+
       - name: Test script help messages
         run: |
           python bin/validate_vcf.py --help || true
@@ -129,7 +139,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
 
       - name: Run Nextflow syntax check
         run: |
@@ -149,7 +159,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+        uses: nf-core/setup-nextflow@v2
 
       - name: Set up Docker
         uses: docker/setup-buildx-action@v3
