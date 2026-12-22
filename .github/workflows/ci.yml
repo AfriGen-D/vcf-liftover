@@ -23,9 +23,8 @@ jobs:
       fail-fast: false
       matrix:
         profile: ['test,docker']
-        # 25.10.4 is what production runs. 23.04.0 can no longer start on
-        # the current runner image.
-        nextflow_version: ['24.04.0', '25.10.4', 'latest']
+        # 25.10.4 is what production runs.
+        nextflow_version: ['23.04.0', '24.04.0', '25.10.4', 'latest']
 
     steps:
       - name: Check out pipeline code
