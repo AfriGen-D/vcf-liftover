@@ -27,9 +27,9 @@ The two directory defaults belong to the AfriGen-D deployment. Elsewhere, set
 `--chain_file` and `--target_fasta`, or point the directories at your own files.
 
 Registered build pairs: `hg17->hg18`, `hg17->hg19`, `hg18->hg19`, `hg18->hg38`,
-`hg19->hg18`, `hg19->hg38`, `hg38->hg19`, `b37->hg38`. The repository has no
-`b37ToHg38` chain file, so supply one for that pair. References are registered
-for `hg18`, `hg19` and `hg38`.
+`hg19->hg18`, `hg19->hg38`, `hg38->hg19`, `b37->hg38`, `GRCh37->hg38`. The two
+b37 pairs use the `hg19ToHg38` chain, with `1` renamed to `chr1` first. References
+are registered for `hg18`, `hg19` and `hg38`.
 
 ## Liftover behaviour
 
