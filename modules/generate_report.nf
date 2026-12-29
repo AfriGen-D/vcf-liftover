@@ -18,6 +18,8 @@ process GENERATE_REPORT {
     path picard_logs
     path rejected_summaries
     path nextflow_config
+    val chain_file      // resolved path; params.chain_file is null when auto-derived
+    val target_fasta
 
     output:
     path "liftover_report.html", emit: report
@@ -37,8 +39,8 @@ process GENERATE_REPORT {
         --liftover-tool ${params.liftover_tool} \\
         --pipeline-version ${ver} \\
         --outdir ${params.outdir} \\
-        --chain-file ${params.chain_file} \\
-        --target-fasta ${params.target_fasta} \\
+        --chain-file "${chain_file}" \\
+        --target-fasta "${target_fasta}" \\
         --output liftover_report.html
 
     # Generate LaTeX PDF report (optional — requires tectonic or pdflatex)
