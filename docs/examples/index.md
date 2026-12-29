@@ -38,10 +38,10 @@ If test data is not available locally:
 mkdir -p test_data
 
 # Download essential test files
-wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/small_chr22.vcf.gz
-wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/GRCh38_test_regions.fa
-wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/GRCh38_test_regions.fa.fai
-wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/samples.csv
+wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/hg19/vcf/small_chr22.vcf.gz
+wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/hg38/reference/GRCh38_test_regions.fa
+wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/hg38/reference/GRCh38_test_regions.fa.fai
+wget -P test_data/ https://github.com/AfriGen-D/vcf-liftover/raw/main/test_data/config/samples.csv
 
 # Verify download
 ls -lh test_data/
@@ -51,11 +51,11 @@ ls -lh test_data/
 
 ```bash
 # Check available test files (if repository was cloned)
-ls -lh test_data/*.vcf.gz
-ls -lh test_data/*.fa
+ls -lh test_data/hg19/vcf/*.vcf.gz
+ls -lh test_data/hg38/reference/*.fa
 
 # Check available test scenarios
-cat test_data/README.md
+cat test_data/config/README.md
 ```
 
 ## Quick Start Examples ​
@@ -98,8 +98,8 @@ nextflow run main.nf -profile test,singularity
 
 # Use pre-built test data (included in repository)
 nextflow run main.nf \
-    --input test_data/small_chr22.vcf.gz \
-    --target_fasta test_data/GRCh38_test_regions.fa \
+    --input test_data/hg19/vcf/small_chr22.vcf.gz \
+    --target_fasta test_data/hg38/reference/GRCh38_test_regions.fa \
     --chain_file chains/hg19ToHg38.test.chain.gz \
     -profile singularity
 ```
@@ -135,7 +135,7 @@ For large-scale studies using pre-built test data:
 ```bash
 # Use pre-built population test data (included in repository)
 nextflow run main.nf \
-    --input test_data/population_study.csv \
+    --input test_data/config/population_study.csv \
     --target_fasta hg38.fa \
     --chain_file chains/hg19ToHg38.over.chain.gz \
     --outdir population_liftover \
@@ -178,8 +178,6 @@ nextflow run main.nf \
     --input large_cohort.vcf.gz \
     --target_fasta hg38.fa \
     --chain_file chains/hg19ToHg38.over.chain.gz \
-    --crossmap_memory 128.GB \
-    --sort_memory 64.GB \
     -profile singularity
 ```
 
@@ -229,7 +227,6 @@ nextflow run main.nf \
     --input variants.vcf.gz \
     --target_fasta GRCh38.fa \
     --validate_output true \
-    --min_success_rate 0.90 \
     -profile singularity
 ```
 
@@ -240,7 +237,6 @@ nextflow run main.nf \
     --input variants.vcf.gz \
     --target_fasta GRCh38.fa \
     --validate_output false \
-    --skip_stats false \
     -profile singularity
 ```
 
@@ -252,10 +248,6 @@ nextflow run main.nf \
 nextflow run main.nf \
     --input large_dataset.csv \
     --target_fasta GRCh38.fa \
-    --crossmap_cpus 8 \
-    --crossmap_memory 32.GB \
-    --sort_cpus 4 \
-    --sort_memory 16.GB \
     -profile singularity
 ```
 
@@ -266,7 +258,6 @@ nextflow run main.nf \
     --input variants.vcf.gz \
     --target_fasta GRCh38.fa \
     --chr_mapping assets/chr_mapping.txt \
-    --rename_chromosomes true \
     -profile singularity
 ```
 
@@ -292,7 +283,6 @@ nextflow run main.nf \
     --target_fasta GRCh38.fa \
     --outdir gwas_hg38 \
     --validate_output true \
-    --generate_report true \
     -profile singularity,slurm
 ```
 
@@ -324,8 +314,6 @@ nextflow run main.nf \
     --input clinical_variants.vcf.gz \
     --target_fasta GRCh38.fa \
     --validate_output true \
-    --min_success_rate 0.95 \
-    --generate_detailed_stats true \
     --outdir clinical_hg38 \
     -profile singularity
 ```
@@ -344,14 +332,14 @@ nextflow run main.nf -profile test,singularity
 ```bash
 # Test with pre-built comprehensive datasets (included in repository)
 nextflow run main.nf \
-    --input test_data/medium_multi_chr.vcf.gz \
-    --target_fasta test_data/GRCh38_test_regions.fa \
+    --input test_data/hg19/vcf/medium_multi_chr.vcf.gz \
+    --target_fasta test_data/hg38/reference/GRCh38_test_regions.fa \
     -profile singularity
 
 # Test different scenarios
 nextflow run main.nf \
-    --input test_data/edge_cases.vcf.gz \
-    --target_fasta test_data/GRCh38_test_regions.fa \
+    --input test_data/hg19/vcf/edge_cases.vcf.gz \
+    --target_fasta test_data/hg38/reference/GRCh38_test_regions.fa \
     -profile singularity
 ```
 
@@ -360,8 +348,8 @@ nextflow run main.nf \
 ```bash
 # Run with detailed logging and reports
 nextflow run main.nf \
-    --input test_data/small_chr22.vcf.gz \
-    --target_fasta test_data/GRCh38_test_regions.fa \
+    --input test_data/hg19/vcf/small_chr22.vcf.gz \
+    --target_fasta test_data/hg38/reference/GRCh38_test_regions.fa \
     -profile singularity \
     -with-trace \
     -with-report \
@@ -390,7 +378,6 @@ nextflow run main.nf \
     --input problematic.vcf.gz \
     --target_fasta GRCh38.fa \
     --validate_output true \
-    --debug_mode true \
     -profile singularity
 ```
 
@@ -401,8 +388,6 @@ nextflow run main.nf \
 nextflow run main.nf \
     --input large_file.vcf.gz \
     --target_fasta GRCh38.fa \
-    --crossmap_memory 64.GB \
-    --sort_memory 32.GB \
     --max_memory 128.GB \
     -profile singularity
 ```
@@ -426,7 +411,6 @@ params {
 
     // Processing options
     validate_output = true
-    min_success_rate = 0.90
 
     // Resource limits (adjust for your system)
     max_memory = '64.GB'
@@ -460,7 +444,6 @@ params {
 
     // Processing options
     validate_output = true
-    min_success_rate = 0.90
 
     // Resource limits
     max_memory = '128.GB'
@@ -469,7 +452,7 @@ params {
 }
 
 process {
-    withName: CROSSMAP_LIFTOVER {
+    withName: PICARD_LIFTOVER {
         cpus = 4
         memory = '16.GB'
         time = '4.h'

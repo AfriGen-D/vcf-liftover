@@ -175,43 +175,21 @@ process SORT_VCF {
 
 ## Configuration Options ​
 
-### Basic Parameters ​
-
 ```bash
 # Source and target genome builds
 --source_build hg19
 --target_build hg38
 
-# Chain file specification
+# Chain file, if not the registered one for this build pair
 --chain_file /path/to/custom.chain.gz
---chain_url https://example.com/chain.gz
-```
 
-### Advanced Options ​
-
-```bash
-# Validation settings
+# Tool and checks
+--liftover_tool picard
+--check_build_compatibility true
 --validate_output true
---min_match_ratio 0.95
-
-# Processing options
---sort_vcf true
---rename_chromosomes true
---fix_contigs true
---index_vcf true
 ```
 
-### Performance Tuning ​
-
-```bash
-# Resource allocation
---crossmap_cpus 4
---crossmap_memory '16.GB'
-
-# Parallel processing
---max_cpus 16
---max_memory '64.GB'
-```
+See the [parameters reference](/reference/parameters) for the full list.
 
 ## Quality Assessment ​
 
@@ -307,8 +285,8 @@ CrossMap.py vcf chain.gz input.vcf ref.fa output.vcf
 
 #### Memory Issues ​
 ```bash
-# Increase memory allocation
---crossmap_memory '32.GB'
+# Raise the per-task memory limit
+--max_memory '64.GB'
 
 # Split large files
 bcftools view -r chr1 input.vcf.gz > chr1.vcf
