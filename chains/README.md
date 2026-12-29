@@ -32,6 +32,27 @@ This directory contains chain files for coordinate conversion between different 
 ### Test Files
 - `hg19ToHg38.test.chain.gz` - Minimal test chain file for pipeline testing
 
+## b37 / GRCh37 input
+
+There is no separate `b37ToHg38` chain. `--source_build b37` (or `GRCh37`) uses
+`hg19ToHg38.over.chain.gz`: the pipeline renames `1` to `chr1` before the
+liftover, and chromosomes 1-22, X and Y are the same sequence in both builds.
+
+Unplaced and unlocalised contigs (`GL000*`) are named differently in hg19 and
+are not lifted; they appear in the rejected VCF.
+
+### Mitochondrion
+
+| Input contig | Length | Sequence | Handling for hg38 targets |
+|--------------|--------|----------|---------------------------|
+| b37 `MT`, UCSC `chrMT` | 16569 | rCRS | Same sequence as hg38 `chrM`: copied 1:1 |
+| UCSC hg19 `chrM` | 16571 | NC_001807 | Lifted with the chain file |
+
+The length in the VCF `##contig` header decides. Without it, `MT` is read as
+rCRS and `chrM` follows `--source_build`. Any other length stops the run.
+rCRS records show `chrMT` as their `OriginalContig`. CrossMap
+(`--liftover_tool crossmap`) cannot make the 1:1 copy and stops with a message.
+
 ## Usage Examples
 
 ### Basic Liftover (hg19 to hg38)

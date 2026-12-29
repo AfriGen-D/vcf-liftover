@@ -29,6 +29,7 @@ include { VALIDATE_VCF } from '../modules/validate_vcf'
 include { LIFTOVER_STATS } from '../modules/liftover_stats'
 include { GENERATE_REPORT } from '../modules/generate_report'
 include { SPLIT_BY_CHR } from '../modules/split_by_chr'
+include { MITO_MAPPING; ADD_RCRS_CHAIN; CHECK_CROSSMAP_MITO } from '../modules/mito'
 
 workflow LIFTOVER_WORKFLOW {
     take:
@@ -165,6 +166,17 @@ To bypass this check (NOT RECOMMENDED):
             }
         }
 
+        // Step 1b: rCRS mitochondria (b37 MT) must not go through the hg19
+        // chrM record, which is built for a different sequence.
+        if (params.target_build == 'hg38') {
+            MITO_MAPPING(vcf_with_mapping)
+            vcf_with_mapping = MITO_MAPPING.out.mapping
+            ADD_RCRS_CHAIN(chain_file)
+            liftover_chain = ADD_RCRS_CHAIN.out.chain
+        } else {
+            liftover_chain = Channel.value(chain_file)
+        }
+
         // Step 2: Rename chromosomes (before Picard liftover)
         log.info "Step 2: Renaming chromosomes..."
         RENAME_CHROMOSOMES(vcf_with_mapping)
@@ -175,9 +187,11 @@ To bypass this check (NOT RECOMMENDED):
 
         // Step 3b: Run Picard LiftoverVcf
         log.info "Step 3b: Running Picard LiftoverVcf..."
-        picard_input = PREPARE_VCF_FOR_PICARD.out.vcf.map { sample_id, vcf ->
-            [sample_id, vcf, chain_file, target_fasta, target_fasta_fai, target_fasta_dict]
-        }
+        picard_input = PREPARE_VCF_FOR_PICARD.out.vcf
+            .combine(liftover_chain)
+            .map { sample_id, vcf, chain ->
+                [sample_id, vcf, chain, target_fasta, target_fasta_fai, target_fasta_dict]
+            }
         PICARD_LIFTOVER(picard_input)
 
         // Step 3c: Count lifted/rejected/swapped variants (bcftools, separate label)
@@ -207,6 +221,10 @@ To bypass this check (NOT RECOMMENDED):
 
         // Step 1: Run CrossMap liftover
         log.info "Step 1: Running CrossMap liftover..."
+        if (params.target_build == 'hg38') {
+            CHECK_CROSSMAP_MITO(vcf_files_for_liftover)
+            vcf_files_for_liftover = CHECK_CROSSMAP_MITO.out.vcf
+        }
         crossmap_input = vcf_files_for_liftover.map { sample_id, vcf ->
             [sample_id, vcf, chain_file, target_fasta]
         }
